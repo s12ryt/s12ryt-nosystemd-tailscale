@@ -15,7 +15,9 @@ _setup_fake() {
   export TSND_LOG_FILE="$T/tailscaled.log"
   export TSND_STATE_FILE="$T/state/tailscaled.state"
   export TSND_SOCKET="$T/run/tailscaled.sock"
-  export TSND_READY_PROBE=true
+  rm -f "$TSND_LOG_FILE"
+  # 假 daemon 不建 socket;以「已寫出 started 行」為就緒,斷言日誌時才不會與背景進程賽跑
+  export TSND_READY_PROBE="grep -q 'fake-tailscaled started' \"$TSND_LOG_FILE\""
   cat > "$TSND_TAILSCALED_BIN" <<'EOF'
 #!/usr/bin/env bash
 if [[ "${1:-}" == "--version" ]]; then echo "1.2.3"; exit 0; fi
@@ -158,7 +160,7 @@ test_wait_ready_timeout() {
   assert_eq "C5 未就緒時 do_start rc1" 1 "$?"
   assert_ok "C5 未就緒但進程仍存活" is_running
   do_stop >/dev/null 2>&1
-  export TSND_READY_PROBE=true TSND_READY_TIMEOUT=20
+  export TSND_READY_PROBE="grep -q 'fake-tailscaled started' \"$TSND_LOG_FILE\"" TSND_READY_TIMEOUT=20
 }
 
 test_systemd_owns_daemon() {

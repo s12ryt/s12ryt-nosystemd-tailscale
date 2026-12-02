@@ -55,7 +55,9 @@ test_install_requires_root() {
 _setup_cli_env() {
   export TSND_TAILSCALED_BIN="$T/fake-tailscaled" TSND_TAILSCALE_BIN="$T/fake-tailscale"
   export TSND_PID_FILE="$T/cli.pid" TSND_LOG_FILE="$T/cli.log" TSND_STATE_FILE="$T/cli.state" TSND_SOCKET="$T/cli.sock"
-  export TSND_READY_PROBE=true
+  rm -f "$TSND_LOG_FILE"
+  # 假 daemon 不建 socket;以「已寫出 started 行」為就緒,斷言日誌時才不會與背景進程賽跑
+  export TSND_READY_PROBE="grep -q 'fake-tailscaled started' \"$TSND_LOG_FILE\""
   cat > "$TSND_TAILSCALED_BIN" <<'EOF'
 #!/usr/bin/env bash
 echo "fake-tailscaled started $*"

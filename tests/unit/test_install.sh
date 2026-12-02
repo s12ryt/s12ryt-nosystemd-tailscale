@@ -60,7 +60,9 @@ _setup_install_env() {
   _setup_static_env
   rm -rf "${T:?}/rc.local" "${T:?}/profile.d" "${T:?}/units" "${T:?}/run.pid" "${T:?}/tailscaled.log"
   export TSND_PID_FILE="$T/run.pid" TSND_LOG_FILE="$T/tailscaled.log" TSND_STATE_FILE="$T/lib/tailscaled.state"
-  export TSND_SOCKET="$T/run/tailscaled.sock" TSND_READY_PROBE=true TSND_READY_TIMEOUT=5
+  # 假 daemon 不建 socket;以「已寫出 started 行」為就緒,斷言日誌時才不會與背景進程賽跑
+  export TSND_SOCKET="$T/run/tailscaled.sock" TSND_READY_TIMEOUT=5
+  export TSND_READY_PROBE="grep -q 'fake-tailscaled started' \"$TSND_LOG_FILE\""
   export TSND_RC_LOCAL="$T/rc.local" TSND_PROFILE_DIR="$T/profile.d" TSND_BIN_PATH="$T/bin/tailscale-nosystemd"
   export TSND_UNIT_DIR="$T/units" TSND_DEFAULTS_FILE="$T/tailscaled.default"
   printf 'ID=debian\n' > "$T/os-release"
@@ -162,6 +164,8 @@ test_do_install_systemd_ok() {
   : > "$calls"
   detect_init() { echo systemd; }
   systemctl() { echo "systemctl $*" >> "$calls"; return 0; }
+  # systemd 路徑不經過本腳本的日誌,stub 的 systemctl 也不會真的啟動 → 直接視為就緒
+  export TSND_READY_PROBE=true
   assert_ok "E5 systemd 路徑成功" do_install
   assert_contains "E5 daemon-reload" "systemctl daemon-reload" "$(cat "$calls")"
   assert_contains "E5 enable" "systemctl enable tailscaled" "$(cat "$calls")"
