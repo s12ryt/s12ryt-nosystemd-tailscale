@@ -1,0 +1,40 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unit:
+    name: unit (${{ matrix.os }})
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: debian-13
+            image: debian:13
+          - os: ubuntu-24.04
+            image: ubuntu:24.04
+          - os: alpine
+            image: alpine:latest
+    steps:
+      - name: Install deps (apt)
+        if: matrix.os != 'alpine'
+        run: apt-get update -qq && apt-get install -y -qq bash shellcheck git ca-certificates curl procps
+      - name: Install deps (apk)
+        if: matrix.os == 'alpine'
+        run: apk add --no-cache bash shellcheck git curl
+      - name: Checkout (git)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git init -q .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Bash unit tests
+        run: bash tests/run-tests.sh
+      - name: Shellcheck
+        run: shellcheck install.sh src/tailscale-nosystemd.sh tests/lib.sh tests/run-tests.sh tests/unit/*.sh
