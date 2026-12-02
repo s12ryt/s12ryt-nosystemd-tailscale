@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # test_install.sh — 靜態套件安裝、sha256 驗證、systemd unit、依賴與 do_install 流程
-# SC2317:測試以函數 stub 覆寫外部指令(detect_init/systemctl/apt-get…),屬間接呼叫
-# shellcheck disable=SC1091,SC2317
+# SC2317/SC2329:測試以函數 stub 覆寫外部指令(detect_init/systemctl/apt-get…),屬間接呼叫
+# SC2218:測試末尾重新 source 主腳本還原覆寫,靜態分析會誤判成「定義在呼叫之後」
+# shellcheck disable=SC1091,SC2317,SC2329,SC2218
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=../src/tailscale-nosystemd.sh
 source "$SCRIPT_DIR/src/tailscale-nosystemd.sh"

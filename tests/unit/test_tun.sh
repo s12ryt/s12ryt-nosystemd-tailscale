@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # test_tun.sh — TUN 能力偵測與 tailscaled 參數組裝
-# SC2317:測試以函數 stub 覆寫外部指令(has_cap_net_admin/probe_tun/mknod),屬間接呼叫
-# shellcheck disable=SC1091,SC2317
+# SC2317/SC2329:測試以函數 stub 覆寫外部指令(has_cap_net_admin/probe_tun/mknod),屬間接呼叫
+# SC2218:_restore 重新 source 主腳本還原覆寫,靜態分析會誤判成「定義在呼叫之後」
+# shellcheck disable=SC1091,SC2317,SC2329,SC2218
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=../src/tailscale-nosystemd.sh
 source "$SCRIPT_DIR/src/tailscale-nosystemd.sh"
